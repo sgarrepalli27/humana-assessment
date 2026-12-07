@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Care platform overview: one reusable foundation (draft)</title>
+<meta name="description" content="Interactive overview of a layered, reusable AI platform for personalized, proactive and predictive care. Synthetic data only. Draft.">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="bar">
+  <span class="brand">Care platform overview <span class="tag unv" style="margin-left:6px">DRAFT</span></span>
+  <nav aria-label="Sections">
+    <a href="#assumptions">§3 Assumptions</a><a href="#s1">§1</a><a href="#s2">§2</a><a href="#s4">§4</a>
+    <a href="#architecture"><b>§5 Architecture</b></a><a href="#s6">§6</a><a href="#s7">§7</a><a href="#s8">§8</a>
+    <a href="#s9">§9</a><a href="#s10">§10</a><a href="#s11">§11</a><a href="#calculator">§12 Calculator</a><a href="#sources">§13 Sources</a>
+  </nav>
+</div></header>
+<main id="main">
+
+<div class="hero">
+  <h1>Personalized, proactive and predictive care on one reusable foundation</h1>
+  <p class="lead">One layered platform that finds the right members early, understands clinical context from hundreds of millions of mostly unstructured documents, and acts at the right time. Every fact carries its source; people own every decision that touches care or coverage. Starting areas: heart conditions (fewer inpatient admissions) and knee and hip (proactive pathways, surgery as a last resort).</p>
+  <ul class="chips" aria-label="What this overview answers">
+    <li>1 Outcomes, worked backwards</li><li>2 Extraction at scale as a reusable foundation</li><li>3 Regulatory-grade precision (CBP)</li><li>4 Human in the loop</li><li>5 AI org design</li><li>Bonus: token cost calculator</li>
+  </ul>
+  <div class="legend" role="note">
+    <span><span class="tag worked">WORKED</span> §5 Architecture</span>
+    <span><span class="tag proto">WORKING DRAFT</span> §3 Assumptions, §12 Calculator, §13 Sources</span>
+    <span><span class="tag stub">STUB</span> all other sections</span>
+    <span><span class="tag unv">UNVERIFIED</span> not yet confirmed against the source</span>
+    <span>All data is synthetic and illustrative. Assumptions come first because every number below is computed from them.</span>
+  </div>
+</div>
+
+<section class="sec" id="assumptions" aria-labelledby="h3">
+  <h2 id="h3"><span class="no">§3</span> Assumptions <span class="tag proto">WORKING DRAFT</span></h2>
+  <p class="ask">Each assumption is labeled, has a base value and a range, and names the design decision it drives. Hover or focus a name to see what changes if it is wrong. Public facts need a citation; where none is added the value stays an assumption.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>#</th><th>Assumption</th><th>Base (range) in the brief</th><th>Calculator default (§12)</th><th>Design decision it drives</th></tr></thead>
+    <tbody>
+<tr><td><b>A1</b></td><td><span class="iw" tabindex="0">Documents in scope, annual<span class="tip" role="tooltip"><b>If wrong:</b> Cost scales linearly with volume ($4.31M at 200M, $10.76M at 500M for one routed pass). Also open: whether 300M is an annual flow or a backlog stock (see open questions).</span></span></td><td>300M (200M to 500M)</td><td>Same</td><td>Batch plus streaming intake; cost model scale</td></tr>
+<tr><td><b>A2</b></td><td><span class="iw" tabindex="0">Average document size<span class="tip" role="tooltip"><b>If wrong:</b> Doubling it doubles every cost line unless page filtering removes the extra pages.</span></span></td><td>~100K tokens (brief)</td><td>Same</td><td>Page filtering and section targeting before any model call</td></tr>
+<tr><td><b>A3</b></td><td><span class="iw" tabindex="0">Format mix<span class="tip" role="tooltip"><b>If wrong:</b> More scanned share raises OCR and vision cost, latency and review load. Structured feeds need no model, so the token estimate is conservative.</span></span></td><td>Digital PDF 45%, scanned/fax 35%, structured feeds 15%, transcripts 5%</td><td>Not applied (all documents priced at A2 tokens)</td><td>Multimodal router: text extraction, OCR, vision model, or no model</td></tr>
+<tr><td><b>A4</b></td><td><span class="iw" tabindex="0">Duplicate or near-duplicate rate<span class="tip" role="tooltip"><b>If wrong:</b> At 20% cost rises to $7.38M; at 40% it falls to $5.54M (300M, routed).</span></span></td><td>30% (20% to 50%)</td><td>30%</td><td>Dedup before extraction is the largest cost lever</td></tr>
+<tr><td><b>A5</b></td><td><span class="iw" tabindex="0">Share new or changed per refresh<span class="tip" role="tooltip"><b>If wrong:</b> At 15% monthly the steady-state spend is about four times the calculator's forecast. Needs a decision (see open questions).</span></span></td><td>15% monthly (10% to 25%)</td><td>Forecast uses 73M new documents per year plus 20% re-extraction</td><td>Incremental processing; never reprocess unchanged documents</td></tr>
+<tr><td><b>A6</b></td><td><span class="iw" tabindex="0">Pages relevant to a target signal<span class="tip" role="tooltip"><b>If wrong:</b> Keeping 15% instead of 40% cuts routed cost by more than half; keeping more raises cost but lowers missed-page risk. Recall must be measured.</span></span></td><td>10% to 20% of pages</td><td>60% of tokens removed (40% kept); brief preset 85% removed</td><td>Page filter cuts model tokens 5x to 10x</td></tr>
+<tr><td><b>A7</b></td><td><span class="iw" tabindex="0">Model routing<span class="tip" role="tooltip"><b>If wrong:</b> Each 10 points of escalation add about $4.3M per pass at 300M. Too low an escalation rate may let errors through.</span></span></td><td>85% open-weight, 15% large on hard cases</td><td>90% / 10% (every document gets the open-weight pass; 10% also get the large model); brief preset 15%</td><td>Model platform with confidence-based escalation</td></tr>
+<tr><td><b>A8</b></td><td><span class="iw" tabindex="0">Output tokens per document<span class="tip" role="tooltip"><b>If wrong:</b> Small effect on cost at these prices (about 2% per 1,000 tokens); large effect if output becomes prose.</span></span></td><td>~2K (evidence-linked facts)</td><td>1,000; brief preset 2,000</td><td>Output kept as evidence-linked facts, not prose</td></tr>
+<tr><td><b>A9</b></td><td><span class="iw" tabindex="0">Latency classes<span class="tip" role="tooltip"><b>If wrong:</b> Tighter latency needs reserved capacity and loses batch discounts.</span></span></td><td>ADT: minutes. Claims/labs: daily. Records: days</td><td>Not a calculator input</td><td>Three trigger paths: streaming, daily batch, backlog</td></tr>
+<tr><td><b>A10</b></td><td><span class="iw" tabindex="0">Claims lag<span class="tip" role="tooltip"><b>If wrong:</b> If claims arrived faster, early-signal value would shrink.</span></span></td><td>Weeks behind (brief)</td><td>Not a calculator input</td><td>ADT and pharmacy become the early signals; claims confirm</td></tr>
+<tr><td><b>A11</b></td><td><span class="iw" tabindex="0">Member populations in pilot<span class="tip" role="tooltip"><b>If wrong:</b> Cohort size sets the power of any outcome claim; small pilots read process measures, not admissions.</span></span></td><td>Heart failure and knee/hip cohorts, sized from public prevalence data</td><td>Not a calculator input; prevalence citation not yet added (UNVERIFIED)</td><td>Cohort-first rollout; second cohort proves reuse</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Pricing uses the brief's illustrative numbers: large model $5 per 1M tokens, open-weight $0.25 per 1M tokens. The calculator loads the base case below (300M documents, 30% dedupe, 60% of tokens removed by page filtering, 10% escalation, 1,000 output tokens: $6,457,500 for one routed pass) and has a second preset that applies the brief's values for A6 to A8. <span class="sticker">Where the two differ, the base case is used until the owner decides which becomes the default.</span></p>
+</section>
+
+<section class="sec stub" id="s1" aria-labelledby="h1">
+  <h2 id="h1"><span class="no">§1</span> The member, one year from now <span class="tag stub">STUB</span></h2>
+  <p class="ask">Answers: The brief: Ask 1</p>
+  <p class="ph"><b>Will contain:</b> Two short stories (a heart-failure member and a knee-pain member), each with 2 to 3 measurable targets. Targets marked illustrative.</p>
+</section>
+<section class="sec stub" id="s2" aria-labelledby="h2">
+  <h2 id="h2"><span class="no">§2</span> Work backwards <span class="tag stub">STUB</span></h2>
+  <p class="ask">Answers: Ask 1</p>
+  <p class="ph"><b>Will contain:</b> Outcome, then signals, decisions, actions, data. One trace diagram per cohort.</p>
+</section>
+<section class="sec stub" id="s4" aria-labelledby="h4">
+  <h2 id="h4"><span class="no">§4</span> Sources <span class="tag stub">STUB</span></h2>
+  <p class="ask">Answers: Ask 2</p>
+  <p class="ph"><b>Will contain:</b> Each source in the brief, plus member app and home devices as optional future sources, classified by channel, format, data elements, frequency and throughput.</p>
+</section>
+
+<section class="sec" id="architecture" aria-labelledby="h5">
+  <h2 id="h5"><span class="no">§5</span> Architecture: four reusable layers plus trust <span class="tag worked">WORKED</span></h2>
+  <p class="ask">Answers Ask 2. Click or press Enter on a layer, an interface or a routing path to open its detail. Interfaces are the contract each layer guarantees to the next: this is where reuse is enforced, because a journey can only consume what an interface exposes.</p>
+  <div class="archgrid">
+    <div>
+      <div class="diagram">
+        <p class="dlabel">Layers and interfaces (I1 to I4). Component names are short; full lists are in the panel.</p>
+        <svg viewBox="0 0 1000 470" role="group" aria-label="Layered architecture: four layers, four interfaces, trust across all layers">
+          <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#14213d"/></marker></defs>
+          <rect x="20" y="10" width="960" height="36" rx="5" fill="#eef1f5" stroke="#d5dae1"/>
+          <text x="500" y="33" text-anchor="middle" font-size="13" fill="#14213d">Sources: ADT events · claims · labs · pharmacy fills · records and discharge summaries · call transcripts · (future) member app, home devices</text>
+          <line x1="500" y1="46" x2="500" y2="64" stroke="#14213d" stroke-width="1.5" marker-end="url(#ah)" opacity="0"/>
+
+          <g class="clk" id="g-layer-intake" data-detail="layer-intake" tabindex="0" role="button" aria-label="Intake layer"><rect class="hit" x="20" y="70" width="210" height="260" rx="6" fill="#e6eef6" stroke="#2b5d8a" stroke-width="1.5"/>
+            <rect x="20" y="70" width="210" height="34" rx="6" fill="#2b5d8a"/><text x="32" y="92" font-size="14" font-weight="600" fill="#fff">1 Intake</text>
+            <g font-size="12.5" fill="#14213d"><text x="32" y="130">Triggers · stream · batch</text><text x="32" y="162">Document registry + hash</text><text x="32" y="194">Multimodal router</text><text x="32" y="226">Format and quality check</text></g>
+            <text x="32" y="312" font-size="11.5" fill="#52607a">Owner: intake platform lead</text></g>
+          <g class="clk" id="g-layer-data" data-detail="layer-data" tabindex="0" role="button" aria-label="Data and knowledge layer"><rect class="hit" x="270" y="70" width="210" height="260" rx="6" fill="#e3f1f3" stroke="#1f7a8c" stroke-width="1.5"/>
+            <rect x="270" y="70" width="210" height="34" rx="6" fill="#1f7a8c"/><text x="282" y="92" font-size="14" font-weight="600" fill="#fff">2 Data and knowledge</text>
+            <g font-size="12.5" fill="#14213d"><text x="282" y="126">Dedup and versions</text><text x="282" y="152">Page triage</text><text x="282" y="178">Terminology codes</text><text x="282" y="204">Evidence store (fact → page)</text><text x="282" y="230">Member timeline</text><text x="282" y="256">Knowledge units (cited)</text></g>
+            <text x="282" y="312" font-size="11.5" fill="#52607a">Owner: data and knowledge lead</text></g>
+          <g class="clk" id="g-layer-intel" data-detail="layer-intel" tabindex="0" role="button" aria-label="Intelligence layer"><rect class="hit" x="520" y="70" width="210" height="260" rx="6" fill="#e9ecf6" stroke="#3b4f9a" stroke-width="1.5"/>
+            <rect x="520" y="70" width="210" height="34" rx="6" fill="#3b4f9a"/><text x="532" y="92" font-size="14" font-weight="600" fill="#fff">3 Intelligence</text>
+            <g font-size="12.5" fill="#14213d"><text x="532" y="130">Model platform</text><text x="532" y="148" font-size="11.5" fill="#52607a">open-weight → large on escalation</text><text x="532" y="180">Agent harness (sandboxed)</text><text x="532" y="212">Forecast and decisioning</text><text x="532" y="244">Rules for regulated logic</text></g>
+            <text x="532" y="312" font-size="11.5" fill="#52607a">Owner: intelligence platform lead</text></g>
+          <g class="clk" id="g-layer-action" data-detail="layer-action" tabindex="0" role="button" aria-label="Action layer"><rect class="hit" x="770" y="70" width="210" height="260" rx="6" fill="#edf3e6" stroke="#5a7d3a" stroke-width="1.5"/>
+            <rect x="770" y="70" width="210" height="34" rx="6" fill="#5a7d3a"/><text x="782" y="92" font-size="14" font-weight="600" fill="#fff">4 Action</text>
+            <g font-size="12.5" fill="#14213d"><text x="782" y="130">Member notifications</text><text x="782" y="162">Care-team alerts</text><text x="782" y="194">Review queues + evidence</text><text x="782" y="226">Outcome feedback loop</text></g>
+            <text x="782" y="312" font-size="11.5" fill="#52607a">Owner: action product + clinical lead</text></g>
+
+          <line x1="230" y1="200" x2="268" y2="200" stroke="#14213d" stroke-width="1.5" marker-end="url(#ah)"/>
+          <line x1="480" y1="200" x2="518" y2="200" stroke="#14213d" stroke-width="1.5" marker-end="url(#ah)"/>
+          <line x1="730" y1="200" x2="768" y2="200" stroke="#14213d" stroke-width="1.5" marker-end="url(#ah)"/>
+          <path d="M875 330 V362 H375 V332" fill="none" stroke="#14213d" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ah)"/>
+          <g class="clk" id="g-iface-1" data-detail="iface-1" tabindex="0" role="button" aria-label="Interface I1, document envelope"><rect class="hit" x="233" y="186" width="34" height="28" rx="14" fill="#fff" stroke="#14213d" stroke-width="1.5"/><text x="250" y="205" text-anchor="middle" font-size="12" font-weight="600">I1</text></g>
+          <g class="clk" id="g-iface-2" data-detail="iface-2" tabindex="0" role="button" aria-label="Interface I2, evidence-linked facts"><rect class="hit" x="483" y="186" width="34" height="28" rx="14" fill="#fff" stroke="#14213d" stroke-width="1.5"/><text x="500" y="205" text-anchor="middle" font-size="12" font-weight="600">I2</text></g>
+          <g class="clk" id="g-iface-3" data-detail="iface-3" tabindex="0" role="button" aria-label="Interface I3, decision record"><rect class="hit" x="733" y="186" width="34" height="28" rx="14" fill="#fff" stroke="#14213d" stroke-width="1.5"/><text x="750" y="205" text-anchor="middle" font-size="12" font-weight="600">I3</text></g>
+          <g class="clk" id="g-iface-4" data-detail="iface-4" tabindex="0" role="button" aria-label="Interface I4, feedback: outcome and override events"><rect class="hit" x="560" y="348" width="34" height="28" rx="14" fill="#fff" stroke="#14213d" stroke-width="1.5"/><text x="577" y="367" text-anchor="middle" font-size="12" font-weight="600">I4</text></g>
+          <text x="610" y="367" font-size="11.5" fill="#52607a">feedback: overrides and outcomes</text>
+
+          <g class="clk" id="g-layer-trust" data-detail="layer-trust" tabindex="0" role="button" aria-label="Trust and governance across all layers"><rect class="hit" x="20" y="396" width="960" height="60" rx="6" fill="#e8ebf0" stroke="#475569" stroke-width="1.5"/>
+            <text x="34" y="420" font-size="14" font-weight="600" fill="#14213d">Trust and governance across all layers</text>
+            <text x="34" y="443" font-size="12.5" fill="#14213d">PHI controls · audit trail · evaluation · model risk management · prompt-injection controls · cost governance (§12)</text></g>
+        </svg>
+      </div>
+      <div class="diagram">
+        <p class="dlabel">Multimodal router inside Intake. Shares are the brief's format mix (A3), share of documents. Click a path.</p>
+        <svg viewBox="0 0 1000 270" role="group" aria-label="Multimodal routing flow">
+          <rect x="20" y="105" width="130" height="56" rx="6" fill="#eef1f5" stroke="#d5dae1"/><text x="85" y="130" text-anchor="middle" font-size="12.5">Document or</text><text x="85" y="148" text-anchor="middle" font-size="12.5">event arrives</text>
+          <rect x="190" y="105" width="150" height="56" rx="6" fill="#e6eef6" stroke="#2b5d8a"/><text x="265" y="130" text-anchor="middle" font-size="12.5">Register + hash</text><text x="265" y="148" text-anchor="middle" font-size="12.5">Classify format</text>
+          <line x1="150" y1="133" x2="188" y2="133" stroke="#14213d" stroke-width="1.5" marker-end="url(#ah)"/>
+          <g stroke="#14213d" stroke-width="1.3" fill="none"><path d="M340 133 H365 V40 H385" marker-end="url(#ah)"/><path d="M340 133 H365 V101 H385" marker-end="url(#ah)"/><path d="M340 133 H365 V165 H385" marker-end="url(#ah)"/><path d="M340 133 H365 V226 H385" marker-end="url(#ah)"/></g>
+          <g class="clk" id="g-route-digital" data-detail="route-digital" tabindex="0" role="button" aria-label="Digital PDF route"><rect class="hit" x="385" y="14" width="360" height="52" rx="6" fill="#fff" stroke="#2b5d8a" stroke-width="1.5"/><text x="397" y="36" font-size="13" font-weight="600">Digital PDF · 45%</text><text x="397" y="55" font-size="12" fill="#52607a">text layer → page triage → open-weight model</text></g>
+          <g class="clk" id="g-route-scan" data-detail="route-scan" tabindex="0" role="button" aria-label="Scanned or fax route"><rect class="hit" x="385" y="75" width="360" height="52" rx="6" fill="#fff" stroke="#2b5d8a" stroke-width="1.5"/><text x="397" y="97" font-size="13" font-weight="600">Scanned or fax image · 35%</text><text x="397" y="116" font-size="12" fill="#52607a">OCR → confidence check → (low: vision model → person)</text></g>
+          <g class="clk" id="g-route-struct" data-detail="route-struct" tabindex="0" role="button" aria-label="Structured feeds route"><rect class="hit" x="385" y="139" width="360" height="52" rx="6" fill="#fff" stroke="#2b5d8a" stroke-width="1.5"/><text x="397" y="161" font-size="13" font-weight="600">Structured feeds · 15%</text><text x="397" y="180" font-size="12" fill="#52607a">schema map + terminology codes · no model</text></g>
+          <g class="clk" id="g-route-audio" data-detail="route-audio" tabindex="0" role="button" aria-label="Transcript route"><rect class="hit" x="385" y="200" width="360" height="52" rx="6" fill="#fff" stroke="#2b5d8a" stroke-width="1.5"/><text x="397" y="222" font-size="13" font-weight="600">Audio-derived transcripts · 5%</text><text x="397" y="241" font-size="12" fill="#52607a">speech-to-text upstream → page triage → open-weight model</text></g>
+          <g stroke="#14213d" stroke-width="1.3" fill="none"><path d="M745 40 H770 V133 H788" marker-end="url(#ah)"/><path d="M745 101 H770" /><path d="M745 165 H770"/><path d="M745 226 H770 V133"/></g>
+          <g class="clk" id="g-iface-1b" data-detail="iface-1" tabindex="0" role="button" aria-label="Interface I1, document envelope"><rect class="hit" x="790" y="100" width="190" height="66" rx="6" fill="#fff" stroke="#14213d" stroke-width="1.5"/><text x="885" y="126" text-anchor="middle" font-size="13" font-weight="600">I1 Document envelope</text><text x="885" y="146" text-anchor="middle" font-size="12" fill="#52607a">to Data and knowledge</text></g>
+        </svg>
+      </div>
+      <p class="note">Reuse proof, in one sentence: heart failure, knee/hip and CBP all read through Layers 1 and 2 and the model platform and rules engine in Layer 3; a journey adds signals, rules, a workflow and the person who acts. Per-layer reuse metrics and owners are in each panel; they are proposals to calibrate with the platform team. A cohort switch that highlights reused versus new components is planned (§6).</p>
+    </div>
+    <aside class="panel" id="panel" aria-live="polite" aria-label="Detail panel">
+      <p class="empty">Select a layer, interface or routing path to see its components, owner, reuse metric and contract.</p>
+    </aside>
+  </div>
+</section>
+
+<section class="sec stub" id="s6" aria-labelledby="h6">
+  <h2 id="h6"><span class="no">§6</span> Personas <span class="tag stub">STUB</span></h2>
+  <p class="ask">Answers: Ask 2, 4</p>
+  <p class="ph"><b>Will contain:</b> Switcher showing what each persona sees and uses: member, care manager, clinician, quality/HEDIS analyst, compliance/auditor, platform engineer, executive.</p>
+</section>
+<section class="sec stub" id="s7" aria-labelledby="h7">
+  <h2 id="h7"><span class="no">§7</span> Regulatory-grade precision <span class="tag stub">STUB</span></h2>
+  <p class="ask">Answers: Ask 3</p>
+  <p class="ph"><b>Will contain:</b> CBP walk-through: right window, eligible setting, correct reading among several, eligible member after exclusions. Measured precision and recall, and the auditor trace from a closed gap back to its source page.</p>
+</section>
+<section class="sec stub" id="s8" aria-labelledby="h8">
+  <h2 id="h8"><span class="no">§8</span> Human in the loop <span class="tag stub">STUB</span></h2>
+  <p class="ask">Answers: Ask 4</p>
+  <p class="ph"><b>Will contain:</b> Where people review, approve and override; routing rules for what goes to a person; how decisions feed back into models; the never-automate list.</p>
+</section>
+<section class="sec stub" id="s9" aria-labelledby="h9">
+  <h2 id="h9"><span class="no">§9</span> How I would run it <span class="tag stub">STUB</span></h2>
+  <p class="ask">Answers: Ask 2, 5</p>
+  <p class="ph"><b>Will contain:</b> Layer owners, reuse rules (second-use rule, platform-only components), reuse metrics, build versus buy, cost levers.</p>
+</section>
+<section class="sec stub" id="s10" aria-labelledby="h10">
+  <h2 id="h10"><span class="no">§10</span> AI org design <span class="tag stub">STUB</span></h2>
+  <p class="ask">Answers: Ask 5</p>
+  <p class="ph"><b>Will contain:</b> Staged team (about 14 at 90 days, gated growth), go-forward AI engineer skills, AI-assisted coding and its guardrails for PHI code, talent strategy.</p>
+</section>
+<section class="sec stub" id="s11" aria-labelledby="h11">
+  <h2 id="h11"><span class="no">§11</span> First 90 days, gates, kill criteria <span class="tag stub">STUB</span></h2>
+  <p class="ask">Answers: Ask 5</p>
+  <p class="ph"><b>Will contain:</b> Gates and kill criteria for the first 90 days and for each later stage.</p>
+</section>
+
+<section class="sec" id="calculator" aria-labelledby="h12">
+  <h2 id="h12"><span class="no">§12</span> Token cost calculator, as a platform cost-governance feature <span class="tag proto">WORKING DRAFT</span></h2>
+  <p class="ask">Bonus. Every number is computed in this page from the inputs shown; defaults are the base case in §3. Token counts for real batches come from the model's tokenizer (deterministic, near-zero cost; no LLM is used to count tokens). Images are priced by the vision model's published per-image rules (citation not yet added; UNVERIFIED). Routing rule: the open-weight model reads every processed document; escalated documents are also read by the large model, so both passes are charged.</p>
+  <div class="btnrow">
+    <button class="btn primary" id="reset" type="button">Reset to base case</button>
+    <button class="btn" id="preset-brief" type="button">Apply the brief's values for A6 to A8</button>
+  </div>
+  <div class="calc">
+    <div>
+      <fieldset><legend>Scale</legend>
+        <label>Documents in scope (millions) <input type="number" id="in-documents" min="0" step="10" data-k="documents" data-scale="1e6"></label>
+        <label>Tokens per document <input type="number" id="in-tokens" min="0" step="1000" data-k="tokens_per_doc"></label>
+        <label>Output tokens per processed document <input type="number" id="in-out" min="0" step="100" data-k="output_tokens_per_doc"></label>
+      </fieldset>
+      <fieldset><legend>Data hygiene</legend>
+        <label>Duplicate rate (%) <input type="number" id="in-dedupe" min="0" max="100" step="1" data-k="dedupe_rate" data-scale="0.01"></label>
+        <label>Tokens removed by page filtering (%) <input type="number" id="in-filter" min="0" max="100" step="1" data-k="filter_ratio" data-scale="0.01"></label>
+      </fieldset>
+      <fieldset><legend>Routing</legend>
+        <label>Escalation to large model (% of processed docs) <input type="number" id="in-esc" min="0" max="100" step="1" data-k="escalation_rate" data-scale="0.01"></label>
+      </fieldset>
+      <fieldset><legend>Pricing</legend>
+        <label>Large model, $ per 1M tokens <input type="number" id="in-lp" min="0" step="0.5" data-k="large_price"></label>
+        <label>Open-weight, $ per 1M tokens <input type="number" id="in-op" min="0" step="0.05" data-k="open_price"></label>
+        <label>Batch discount on large model (%) <input type="number" id="in-batch" min="0" max="100" step="5" data-k="large_batch_discount" data-scale="0.01"></label>
+        <label>Model calls per document (0 = off) <input type="number" id="in-calls" min="0" step="1" data-k="calls_per_doc"></label>
+        <label>Repeated prefix tokens per call <input type="number" id="in-prefix" min="0" step="500" data-k="prefix_tokens"></label>
+        <label>Prompt-cache hit rate (%) <input type="number" id="in-hit" min="0" max="100" step="5" data-k="cache_hit_rate" data-scale="0.01"></label>
+        <label>Cached token price (% of normal) <input type="number" id="in-cached" min="0" max="100" step="5" data-k="cached_price_share" data-scale="0.01"></label>
+      </fieldset>
+      <p class="note" id="err" role="alert"></p>
+    </div>
+    <div>
+      <div class="kpis" id="kpis"></div>
+      <div class="tablewrap"><table id="matrix"></table></div>
+      <details class="formulas"><summary>Show formulas and arithmetic</summary><pre class="fx" id="fx"></pre></details>
+    </div>
+  </div>
+
+  <div class="govgrid">
+    <div class="gov" id="gov-preview"><h4>1. Preview before a large batch</h4>
+      <label style="display:grid;grid-template-columns:1fr 110px;gap:8px;font-size:13px;margin:4px 0">Batch size (millions of documents)<input type="number" id="pv-docs" min="0" step="1" value="50" style="text-align:right"></label>
+      <label style="display:grid;grid-template-columns:1fr 110px;gap:8px;font-size:13px;margin:4px 0">Human approval above ($)<input type="number" id="pv-thr" min="0" step="50000" value="250000" style="text-align:right"></label>
+      <p id="pv-out" style="margin:8px 0 0"></p>
+      <p class="note">Threshold is an input; the default is a proposal, not a policy.</p></div>
+    <div class="gov" id="gov-alerts"><h4>2. Runtime alerts: budgets per job, cohort and month</h4>
+      <div class="tablewrap"><table id="al-table"><thead><tr><th>Scope</th><th class="num">Budget ($)</th><th class="num">Spent so far ($)</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td>This batch</td><td class="num"><input type="number" id="al-b0" value="3000000" step="100000" min="1" style="width:100px;text-align:right"></td><td class="num"><input type="number" id="al-s0" value="0" step="100000" min="0" style="width:100px;text-align:right"></td><td id="al-o0"></td></tr>
+        <tr><td>Cohort</td><td class="num"><input type="number" id="al-b1" value="5000000" step="100000" min="1" style="width:100px;text-align:right"></td><td class="num"><input type="number" id="al-s1" value="1500000" step="100000" min="0" style="width:100px;text-align:right"></td><td id="al-o1"></td></tr>
+        <tr><td>Month</td><td class="num"><input type="number" id="al-b2" value="2000000" step="100000" min="1" style="width:100px;text-align:right"></td><td class="num"><input type="number" id="al-s2" value="400000" step="100000" min="0" style="width:100px;text-align:right"></td><td id="al-o2"></td></tr>
+      </tbody></table></div>
+      <label style="display:grid;grid-template-columns:1fr 110px;gap:8px;font-size:13px;margin:6px 0 0">Warn at (% of budget)<input type="number" id="al-warn" min="0" max="100" step="5" value="80" style="text-align:right"></label>
+      <p class="note">Status uses spent plus the preview estimate above. Budgets are illustrative inputs.</p></div>
+    <div class="gov" id="gov-forecast"><h4>3. Forecast for finance (12 months)</h4>
+      <label style="display:grid;grid-template-columns:1fr 110px;gap:8px;font-size:13px;margin:4px 0">New documents per year (millions)<input type="number" id="fc-new" min="0" step="1" value="73" style="text-align:right"></label>
+      <label style="display:grid;grid-template-columns:1fr 110px;gap:8px;font-size:13px;margin:4px 0">Re-extracted per year (% of corpus)<input type="number" id="fc-re" min="0" max="100" step="1" value="20" style="text-align:right"></label>
+      <label style="display:grid;grid-template-columns:1fr 110px;gap:8px;font-size:13px;margin:4px 0">Backfill spread over (months)<input type="number" id="fc-bf" min="1" max="12" step="1" value="6" style="text-align:right"></label>
+      <div id="fc-chart" style="margin-top:8px"></div><p id="fc-out" style="margin:6px 0 0"></p></div>
+  </div>
+  <div class="note"><b>Not yet built (stubs):</b> format-mix control (OCR and vision cost, latency, review load); confidence threshold for human review (reviewer hours versus automation rate versus error risk); cost per member and per closed gap; persona and cohort switches; small-versus-large routing against expected precision.</div>
+  <p class="note">The calculator source is <code>assets/calc.js</code>. It mirrors the Python calculator in the demo repository; a test compares the two on shared vectors (<code>assets/calc_vectors.json</code>).</p>
+</section>
+
+<section class="sec" id="sources" aria-labelledby="h13">
+  <h2 id="h13"><span class="no">§13</span> Sources and attributions <span class="tag proto">WORKING DRAFT</span></h2>
+  <p class="ask">Cite every specification relied on. No real member data; all examples are synthetic and labeled. <b>UNVERIFIED</b> = seen only in search results or not opened; confirm against the source before quoting. Attribution text and prevalence data for A11 are still to be added.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>ID</th><th>Source</th><th>Used for</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td>Brief</td><td>Case brief: problem statement, 100K tokens per document, $5 and $0.25 per 1M tokens (illustrative)</td><td>A1, A2, A10, pricing</td><td><span class="tag lab">Given</span></td></tr>
+      <tr><td>S1</td><td><a href="https://www.ncqa.org/hedis/measures/controlling-high-blood-pressure/">NCQA, Controlling High Blood Pressure (CBP)</a></td><td>CBP measure</td><td><span class="tag lab">Opened; public page is generic, the licensed specification is not public</span></td></tr>
+      <tr><td>S3</td><td><a href="https://www.wellcare.com/">Wellcare HEDIS MY2026 quick reference</a> (plan summary of CBP rules)</td><td>CBP rules in §5 route detail</td><td><span class="tag lab">Opened</span></td></tr>
+      <tr><td>S5</td><td><a href="https://www.ncqa.org/modernizing-data-validation-for-hedis-the-evolving-role-of-primary-source-verification-psv/">NCQA, primary source verification</a></td><td>Audit trail</td><td><span class="tag lab">Opened</span></td></tr>
+      <tr><td>S6</td><td><a href="https://www.cms.gov/newsroom/fact-sheets/2024-medicare-advantage-and-part-d-final-rule-cms-4201-f">CMS-4201-F final rule fact sheet</a> (coverage decisions based on the individual's circumstances)</td><td>People decide on care and coverage</td><td><span class="tag unv">UNVERIFIED</span></td></tr>
+      <tr><td>S7</td><td><a href="https://genai.owasp.org/llmrisk/llm01-prompt-injection/">OWASP LLM01: prompt injection</a></td><td>Quarantine of document content</td><td><span class="tag unv">UNVERIFIED</span></td></tr>
+      <tr><td>S8</td><td><a href="https://www.nist.gov/itl/ai-risk-management-framework">NIST AI Risk Management Framework</a></td><td>Model risk management</td><td><span class="tag unv">UNVERIFIED</span></td></tr>
+      <tr><td>S11</td><td><a href="https://www.hhs.gov/hipaa/for-professionals/privacy/guidance/minimum-necessary-requirement/index.html">HHS, minimum necessary requirement</a></td><td>PHI controls</td><td><span class="tag unv">UNVERIFIED</span> (site blocked automated fetch)</td></tr>
+      <tr><td>T1</td><td><a href="https://www.snomed.org/what-is-snomed-ct">SNOMED CT</a></td><td>Terminology layer</td><td><span class="tag unv">UNVERIFIED</span></td></tr>
+      <tr><td>T2</td><td><a href="https://loinc.org/">LOINC</a></td><td>Terminology layer</td><td><span class="tag unv">UNVERIFIED</span></td></tr>
+      <tr><td>T3</td><td><a href="https://www.nlm.nih.gov/research/umls/rxnorm/index.html">RxNorm (NLM)</a></td><td>Terminology layer</td><td><span class="tag unv">UNVERIFIED</span></td></tr>
+      <tr><td>T4</td><td><a href="https://www.cms.gov/medicare/coding-billing/icd-10-codes">ICD-10-CM (CMS)</a></td><td>Terminology layer</td><td><span class="tag unv">UNVERIFIED</span></td></tr>
+      <tr><td>T5</td><td><a href="https://www.ama-assn.org/practice-management/cpt">CPT and CPT II (AMA, licensed)</a></td><td>Terminology layer</td><td><span class="tag unv">UNVERIFIED</span></td></tr>
+      <tr><td>To add</td><td>Public prevalence data for heart failure and knee/hip cohorts; model-provider pricing pages; vision-model per-image pricing rules; CMS quality program pages</td><td>A11, pricing, §12</td><td><span class="tag unv">NOT YET CITED</span></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+</main>
+<footer>
+  Draft overview. Synthetic data only; examples are illustrative and describe no real member, plan or system. Not published.
+</footer>
+<script src="assets/data.js"></script>
+<script src="assets/calc.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
